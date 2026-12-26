@@ -73,6 +73,17 @@ final class Events
         return ['rows' => $rows, 'total' => $total];
     }
 
+    public function find(int $id): ?array
+    {
+        return $this->db->one('SELECT e.*, a.email AS alias_email, a.description AS alias_description FROM events e'
+            . ' LEFT JOIN aliases a ON a.id = e.alias_id WHERE e.id = ?', [$id]);
+    }
+
+    public function delete(int $id): void
+    {
+        $this->db->run('DELETE FROM events WHERE id = ?', [$id]);
+    }
+
     public function recent(int $limit = 10, ?int $aliasId = null): array
     {
         if ($aliasId !== null) {

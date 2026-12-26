@@ -1,6 +1,6 @@
 # Catchalias
 
-**Email aliases like addy.io – on ordinary PHP web hosting with Plesk, without a server of your own.**
+**Email aliases like addy.io – on ordinary PHP web hosting with Plesk, without a server of your own. Works with Bitwarden/Vaultwarden and the official addy.io apps.**
 
 Catchalias manages a catch-all mailbox: every mail to `anything@mail.example.com` lands there, Catchalias fetches it via IMAP, checks it and forwards it to your real address – or blocks, discards or refuses it. Replies go back out through the alias, so your real address stays hidden. Bitwarden/Vaultwarden can create aliases directly (through the addy.io-compatible API).
 
@@ -15,9 +15,11 @@ No Composer, no PHP IMAP extension, no root access required.
 | **Aliases** | Overview with search, filters (status, label, domain, origin), sorting and bulk actions; random characters, random words, UUID or a custom name; description, sender name |
 | **Catch-all** | Unknown addresses are created as aliases automatically when the first mail arrives (optionally only if they match a regular expression) |
 | **Deactivate / delete** | Inactive → discard silently *or* send a non-delivery report; deleted → non-delivery report ("550 5.1.1 User unknown"); can be restored; "remove permanently" |
-| **Bitwarden / Vaultwarden** | addy.io-compatible API (`/api/v1/aliases`) with its own tokens; aliases created via the API get a label automatically |
+| **Bitwarden / Vaultwarden** | addy.io-compatible API (`/api/v1/aliases`) with its own tokens; aliases created via Bitwarden get a label automatically |
+| **addy.io apps** | The official addy.io apps for Android and iOS and the addy.io browser extension work as with a self-hosted addy.io instance: log in with user name + password (+ 2FA) or a token; manage aliases, recipients, labels, blocklist and failed deliveries; pin aliases |
 | **Tracking pixels** | Removes images from known tracker hosts as well as tiny (≤ 2×2 px) or hidden images; normal images stay; noted in the banner |
 | **Labels** | Coloured labels, filtering, bulk assignment |
+| **Recipients** | Several real mailboxes, default recipient, per-alias recipients; pause a recipient or forbid replying/sending from it |
 | **Blocklist** | Block sender addresses or whole domains (including subdomains), with hit counter; straight from the mailbox view or the log |
 | **Replying & sending** | Replies to forwarded mail go out with the alias as the sender; new mail via `alias+recipient=domain.tld@…` |
 | **Privacy** | Hide To/Cc (no leak through "reply all"), strip read receipt requests, route `mailto:` unsubscribe links through the alias, remove headers such as IP, Autocrypt and Message-ID when replying |
@@ -155,6 +157,30 @@ Interval: as short as your host allows (e.g. every 2–5 minutes). That is the m
 
 Vaultwarden itself needs nothing for this – the generator runs in the Bitwarden apps. The **web vault** has no field for a self-hosted server URL; there, use the type **"Catch-all email"** with the same domain. Thanks to catch-all, this works too: the address is created as an alias automatically when the first mail arrives.
 
+### 9. addy.io apps (optional)
+
+Catchalias speaks the same API as a self-hosted addy.io instance, so the official apps can manage it:
+
+- **Android:** "addy.io" on Google Play or F-Droid
+- **iOS / iPadOS:** "addy.io" in the App Store
+- **Browser:** the addy.io browser extension for Firefox and Chrome
+
+Setup:
+
+1. In the app, choose to use your **own (self-hosted) instance** and enter the address of Catchalias, e.g. `https://mail.example.com` (without a trailing slash).
+2. Log in with your **Catchalias user name and password** – with two-factor login on, the app then asks for the code from your authenticator app. Alternatively paste an **API token** (Catchalias → Settings → API tokens; the app's "get API key" link leads there too).
+3. Each login creates a token named after the device (e.g. "addy.io for Android"). It is listed under **Settings → API tokens**; revoke it there to log the device out. If you chose an expiry in the app, the token stops working after that.
+
+What works in the apps: aliases (list, search, filters, sorting, create, edit description and sender name, activate/deactivate, delete/restore/forget, pin, bulk actions, recipients and labels per alias), recipients (add, delete, description, pause, allow/forbid replying), labels, blocklist, domains (catch-all on/off, auto-create regex, description) and failed deliveries (from the log).
+
+What Catchalias does not have, so the apps show it empty or answer with a short message: additional usernames, rules, GPG/OpenPGP encryption, adding domains (they come from `config/config.php`), bandwidth statistics, subscriptions and account notifications.
+
+A few things map onto Catchalias' simpler model:
+
+- **Catch-all** is one setting for all domains. Switching it for one domain in the app switches it for all of them (normally you have one alias domain anyway). The same goes for the auto-create regex.
+- **Default recipient** is one for all domains; change it on the Recipients page of the web interface.
+- **Aliases created in the apps** get the origin "addy.io app" and no Bitwarden label.
+
 ---
 
 ## Language
@@ -196,14 +222,14 @@ Because spam almost always has forged senders, such reports would otherwise hit 
 | Rules (condition → action), webhooks | Not included (the blocklist covers the most common case) |
 | Multiple users, shared alias domains, username subdomains | One user, any number of own domains |
 | Verification of new recipients by email | You add recipients yourself as the admin |
-| Own apps / browser extension | Bitwarden integration; the addy app has not been tested |
+| Own apps / browser extension | The same apps and extension work with Catchalias (see step 9); usernames, rules and encryption are missing there too |
 | Download failed deliveries | Kept as the original mail in the `Catchalias/Bounces` or `Errors` folder |
 
 Further notes:
 - **Sending limits:** every forward is an outgoing mail through your hosting mailbox. Many hosts limit the number of outgoing mails per hour or day – keep an eye on it if you receive a lot of mail.
 - **Storage:** the catch-all mailbox also receives spam to made-up addresses. Catchalias cleans up the archive folders after the configured period (default 30 days).
 - **Spam filter:** Catchalias uses the spam flag of your host's spam filter (`X-Spam-Flag`, e.g. SpamAssassin in Plesk). Under Settings you choose: forward, mark with "[SPAM]" or hold back.
-- **Upgrading from an earlier version:** the archive folders now have English names (`Catchalias/Forwarded` etc.). Old folders with German names are no longer used and can be deleted in your mail client once they are empty.
+- **Upgrading from an earlier version:** the database is updated automatically on the first page load or cron run. Since 1.1 the archive folders have English names (`Catchalias/Forwarded` etc.). Old folders with German names are no longer used and can be deleted in your mail client once they are empty.
 
 ---
 
@@ -217,6 +243,8 @@ Further notes:
 - **Mail ends up under "Other" instead of with the alias** → open the mail in the Mailbox view and look at "Diagnostics". Catchalias looks for the target address in `X-Original-To`, `Delivered-To`, `Received … for <…>` and finally in `To`/`Cc`.
 - **No bounce despite the setting** → the log states the reason (e.g. "sender not verified (SPF: none)"). If the diagnostics show "not determinable" for "Delivering server", `mail.mx_hostname_suffix` does not match the host name in the `Received` lines.
 - **Bitwarden reports an error** → HTTPS enabled? Token correct? `https://…/api/v1/aliases` without a token must return `{"message":"Unauthenticated."}`. If the server swallows the `Authorization` header, the bundled `.htaccess` helps.
+- **addy.io app says the instance is too old / unsupported** → the apps compare the version from `/api/v1/app-version` with their minimum. Catchalias reports the addy.io version it was checked against (1.7.5). If a future app asks for more, you can tap "ignore" in the app or set `'addy_api_version' => '…'` in the `app` section of `config/config.php` – newer app features that Catchalias does not know may then not work.
+- **addy.io app: "invalid API key" or login fails** → enter the instance address exactly like `app.base_url` (with `https://`, without trailing slash). Too many wrong passwords lock the login for 15 minutes.
 - **Forwarded mail lands in spam** → check the SPF record for the alias domain and DKIM (step 1).
 - **Internal errors** → `data/error.log` and the log in the web interface.
 - **Lost your 2FA device** → via SSH: `php bin/catchalias.php user:reset-2fa USERNAME`.
@@ -238,7 +266,9 @@ php bin/catchalias.php token:create Name     # create an API token
 php tests/run.php
 ```
 
-The tests cover the MIME parser, headers, addresses, tracker detection, banner, SPF, bounces, TOTP and the translations, and run the complete flow against a fake IMAP/SMTP server (Python 3) – forwarding, blocklist, bounce, reply, sending, forged reply – as well as the Bitwarden API.
+The tests cover the MIME parser, headers, addresses, tracker detection, banner, SPF, bounces, TOTP and the translations, and run the complete flow against a fake IMAP/SMTP server (Python 3) – forwarding, blocklist, bounce, reply, sending, forged reply – as well as the Bitwarden API and the requests of the addy.io apps.
+
+The API responses are checked against `tests/addy_app_models.json`: the fields and types of the data models of the addy.io iOS app (its decoder is the strictest of the clients). The schema was derived from the app sources (addy.io for Android 6.6.4, iOS app and browser extension 3.2.2, December 2026); regenerate it if a new app version changes its models.
 
 Try it locally: `CATCHALIAS_CONFIG=/path/config.php php -S 127.0.0.1:8080 -t public public/index.php`
 

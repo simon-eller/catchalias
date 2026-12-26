@@ -30,7 +30,7 @@ use Catchalias\Web\View;
 ini_set('display_errors', '0');
 
 $path0 = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
-$isApi = str_contains($path0, '/api/v1');
+$isApi = str_contains($path0, '/api/v1') || str_contains($path0, '/api/auth/');
 
 /**
  * Error page. Deliberately sent with HTTP 200 instead of 500: Plesk likes to
@@ -93,7 +93,7 @@ if ($path === '/index.php') {
 }
 
 try {
-    if ($path === '/api/v1' || str_starts_with($path, '/api/v1/')) {
+    if ($path === '/api/v1' || str_starts_with($path, '/api/v1/') || str_starts_with($path, '/api/auth/')) {
         (new Api($app))->handle($method, $path);
         exit;
     }

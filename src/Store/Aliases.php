@@ -46,7 +46,7 @@ final class Aliases
 
     public function update(int $id, array $data): void
     {
-        $allowed = array_intersect_key($data, array_flip(['description', 'from_name']));
+        $allowed = array_intersect_key($data, array_flip(['description', 'from_name', 'pinned']));
         if ($allowed === []) {
             return;
         }
@@ -92,7 +92,8 @@ final class Aliases
     }
 
     /**
-     * @param array{q?:string,status?:string,label?:int,domain?:string,via?:string,sort?:string} $f
+     * @param array{q?:string,status?:string|string[],label?:int,domain?:string,via?:string,sort?:string,order?:string,
+     *               pinned?:bool|null,ids?:int[],recipient?:int|null,recipient_is_default?:bool} $f
      * @return array{rows:array,total:int}
      */
     public function search(array $f, int $page = 1, int $perPage = 50): array
@@ -103,6 +104,10 @@ final class Aliases
         if (in_array($status, self::STATUSES, true)) {
             $where[] = 'a.status = ?';
             $p[] = $status;
+        } elseif (is_array($status)) {
+            $status = array_values(array_intersect($status, self::STATUSES));
+            $where[] = $status === [] ? '1 = 0' : 'a.status IN (' . Database::placeholders(count($status)) . ')';
+            array_push($p, ...$status);
         } elseif ($status !== 'all') {
             $where[] = "a.status <> 'deleted'";
         }
@@ -110,6 +115,20 @@ final class Aliases
             $where[] = "(a.email LIKE ? ESCAPE '!' OR a.description LIKE ? ESCAPE '!')";
             $p[] = Database::like($f['q']);
             $p[] = Database::like($f['q']);
+        }
+        if (($f['pinned'] ?? null) !== null) {
+            $where[] = 'a.pinned = ?';
+            $p[] = $f['pinned'] ? 1 : 0;
+        }
+        if (!empty($f['ids'])) {
+            $where[] = 'a.id IN (' . Database::placeholders(count($f['ids'])) . ')';
+            array_push($p, ...array_map('intval', $f['ids']));
+        }
+        if (($f['recipient'] ?? null) !== null) {
+            // aliases using this recipient; for the default recipient also those without own recipients
+            $where[] = '(EXISTS (SELECT 1 FROM alias_recipient ar WHERE ar.alias_id = a.id AND ar.recipient_id = ?)'
+                . (!empty($f['recipient_is_default']) ? ' OR NOT EXISTS (SELECT 1 FROM alias_recipient ar2 WHERE ar2.alias_id = a.id)' : '') . ')';
+            $p[] = (int)$f['recipient'];
         }
         if (!empty($f['label'])) {
             $where[] = 'EXISTS (SELECT 1 FROM alias_label al WHERE al.alias_id = a.id AND al.label_id = ?)';
@@ -124,7 +143,7 @@ final class Aliases
             $p[] = $f['via'];
         }
         $sql = ' FROM aliases a' . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
-        $order = match ($f['sort'] ?? '') {
+        $order = $f['order'] ?? match ($f['sort'] ?? '') {
             'oldest' => 'a.created_at ASC, a.id ASC',
             'email' => 'a.email ASC',
             'activity' => 'COALESCE(a.last_received_at, 0) DESC, a.id DESC',

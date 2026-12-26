@@ -42,7 +42,7 @@ $sel = $_POST['format'] ?? $defaultFormat;
     <?php if (count($recipients) > 1): ?>
         <fieldset><legend><?= e(t('Forward to')) ?> <span class="muted"><?= e(t('(nothing selected = default recipient)')) ?></span></legend>
             <?php foreach ($recipients as $r): ?>
-                <label class="check"><input type="checkbox" name="recipients[]" value="<?= (int)$r['id'] ?>"> <?= e($r['email']) ?><?= $r['is_default'] ? ' <span class="muted">(' . e(t('default')) . ')</span>' : '' ?></label>
+                <label class="check"><input type="checkbox" name="recipients[]" value="<?= (int)$r['id'] ?>"> <?= e($r['email']) ?><?= $r['is_default'] ? ' <span class="muted">(' . e(t('default')) . ')</span>' : '' ?><?= (int)($r['active'] ?? 1) === 0 ? ' <span class="badge warn">' . e(t('paused')) . '</span>' : '' ?></label>
             <?php endforeach; ?>
         </fieldset>
     <?php endif; ?>

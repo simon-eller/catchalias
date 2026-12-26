@@ -94,6 +94,9 @@ final class Database
 
     public function tx(callable $fn): mixed
     {
+        if ($this->pdo->inTransaction()) {
+            return $fn(); // nested: part of the outer transaction
+        }
         $this->pdo->beginTransaction();
         try {
             $result = $fn();

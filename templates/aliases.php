@@ -34,7 +34,7 @@ $return = '/aliases' . ($query ? '?' . http_build_query($query + ['page' => $pag
     <?php endif; ?>
     <select name="via">
         <option value=""><?= e(t('Any origin')) ?></option>
-        <?php foreach (['api' => t('Bitwarden/API'), 'catchall' => t('Catch-all'), 'manual' => t('Manual')] as $k => $l): ?>
+        <?php foreach (['api' => t('Bitwarden/API'), 'app' => t('addy.io app'), 'catchall' => t('Catch-all'), 'manual' => t('Manual')] as $k => $l): ?>
             <option value="<?= e($k) ?>" <?= $filter['via'] === $k ? 'selected' : '' ?>><?= e($l) ?></option>
         <?php endforeach; ?>
     </select>
@@ -80,6 +80,7 @@ $return = '/aliases' . ($query ? '?' . http_build_query($query + ['page' => $pag
             <tr class="st-<?= e($a['status']) ?>">
                 <td><input type="checkbox" name="ids[]" value="<?= (int)$a['id'] ?>"></td>
                 <td>
+                    <?php if ((int)($a['pinned'] ?? 0) === 1): ?><span title="<?= e(t('Pinned')) ?>">📌</span><?php endif; ?>
                     <a class="addr" href="<?= e($v->url('/aliases/' . $a['id'])) ?>"><?= e($a['email']) ?></a>
                     <button type="button" class="copy" data-copy="<?= e($a['email']) ?>" title="<?= e(t('Copy')) ?>">⧉</button>
                     <?php if ($a['description']): ?><div class="muted small trunc"><?= e($a['description']) ?></div><?php endif; ?>

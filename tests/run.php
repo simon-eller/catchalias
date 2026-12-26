@@ -232,7 +232,7 @@ $db = new Database($config['db']);
 Migrations::run($db);
 $settings = new Settings($db);
 $recipients = new Recipients($db);
-$recipients->add('ich@real.example', 'Ich', [$domain], true);
+$recipients->add('me@real.example', 'Me', [$domain], true);
 $aliases = new Aliases($db);
 (new Blocklist($db))->add('spammer.example');
 $dead = $aliases->create('deaktiviert', $domain);
@@ -268,7 +268,7 @@ check('2 mails sent (forward + bounce)', count($sent) === 2, (string)count($sent
 $fwd = null;
 $bounce = null;
 foreach ($sent as $s) {
-    if ($s['to'] === ['ich@real.example']) {
+    if ($s['to'] === ['me@real.example']) {
         $fwd = $s;
     }
     if ($s['to'] === ['news@shop.example']) {
@@ -320,13 +320,13 @@ check('Archive: 1 forwarded, 4 blocked, 1 other', $count($folders['forwarded']) 
 // --- the user's reply via the secret address
 $contact = (new Contacts($db))->forAlias((int)$shop['id'])[0];
 $replyAddr = "shop+{$contact['token']}@$domain";
-$reply = "Return-Path: <ich@real.example>\r\n"
+$reply = "Return-Path: <me@real.example>\r\n"
     . "Received: from mail.real.example (mail.real.example [198.51.100.20]) by mx1.hosting.example (Postfix) with ESMTPS id 7 for <$replyAddr>; Sat, 26 Dec 2026 10:00:00 +0100\r\n"
-    . "From: Ich Selbst <ich@real.example>\r\nTo: Shop <$replyAddr>\r\nCc: jemand@anders.example\r\nSubject: Re: Sale\r\n"
+    . "From: Jane Doe <me@real.example>\r\nTo: Shop <$replyAddr>\r\nCc: someone@else.example\r\nSubject: Re: Sale\r\n"
     . "Message-ID: <reply1@real.example>\r\nIn-Reply-To: <abc123@shop.example>\r\nX-Originating-IP: 10.1.2.3\r\n"
-    . "Autocrypt: addr=ich@real.example; keydata=xyz\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n"
+    . "Autocrypt: addr=me@real.example; keydata=xyz\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n"
     . "Thanks, bought it.\r\n\r\nOn 25 Dec, Shop <$replyAddr> wrote:\r\n> [Catchalias] To shop@$domain from news@shop.example\r\n> [Catchalias] Manage: https://alias.example.at/aliases/1\r\n>\r\n> Hallo Jörg\r\n";
-$spoof = str_replace(['198.51.100.20', 'ich@real.example>'], ['203.0.113.77', 'ich@real.example>'], $reply);
+$spoof = str_replace(['198.51.100.20', 'me@real.example>'], ['203.0.113.77', 'me@real.example>'], $reply);
 $sendFrom = str_replace([$replyAddr, 'Re: Sale'], ["shop+info=neu.example@$domain", 'Neue Anfrage'], $reply);
 $dns['TXT real.example'] = ['v=spf1 ip4:198.51.100.20 -all'];
 $spf2 = new Spf(static fn(string $n, string $t): array => $dns["$t $n"] ?? []);
@@ -344,7 +344,7 @@ if ($r1) {
     $rm = MimePart::parse($r1['data']);
     check('Reply goes to the original sender', $r1['to'] === ['news@shop.example']);
     check('Reply from alias address', Address::first($rm->header('From'))['email'] === "shop@$domain");
-    check('Real address appears nowhere', !str_contains($r1['data'], 'ich@real.example') && !str_contains($r1['data'], '10.1.2.3'), $r1['data']);
+    check('Real address appears nowhere', !str_contains($r1['data'], 'me@real.example') && !str_contains($r1['data'], '10.1.2.3'), $r1['data']);
     check('Cc removed, new Message-ID, In-Reply-To kept', !$rm->hasHeader('Cc') && !str_contains((string)$rm->header('Message-ID'), 'real.example') && $rm->header('In-Reply-To') === '<abc123@shop.example>');
     check('Banner and secret address removed from quote', !str_contains($r1['data'], '[Catchalias]') && !str_contains($r1['data'], $contact['token']));
 }
@@ -403,6 +403,214 @@ check('List with search', $c === 200 && ($j['meta']['total'] ?? 0) >= 1);
 check('Foreign domain → 422', $c === 422);
 [$c, , $h] = $call('GET', '/login');
 check('Web interface: setup redirect', $c === 303 && str_contains($h, 'Location: /setup'));
+
+
+// ------------------------------------------------ addy.io apps (Android, iOS, browser extension)
+section('addy.io apps');
+// Response shapes are checked against the Codable models of the iOS app (the strictest client):
+// every non-optional field must be present with the right JSON type.
+$schema = json_decode((string)file_get_contents(__DIR__ . '/addy_app_models.json'), true);
+$shape = static function (string $model, mixed $v, string $at = '$') use (&$shape, $schema): array {
+    if (!isset($schema[$model])) {
+        return [];
+    }
+    if (!is_array($v) || ($v !== [] && array_is_list($v))) {
+        return ["$at: $model must be an object"];
+    }
+    $err = [];
+    foreach ($schema[$model] as $field => $def) {
+        $type = $def['type'];
+        if (!array_key_exists($field, $v) || $v[$field] === null) {
+            if (!$def['optional']) {
+                $err[] = "$at.$field missing ($model)";
+            }
+            continue;
+        }
+        $x = $v[$field];
+        $list = str_starts_with($type, '[');
+        $base = trim($type, '[]');
+        foreach ($list ? (is_array($x) && array_is_list($x) ? $x : [null]) : [$x] as $i => $item) {
+            $p = $list ? "$at.$field[$i]" : "$at.$field";
+            $ok = match ($base) {
+                'String' => is_string($item),
+                'Int', 'Int64' => is_int($item),
+                'Bool' => is_bool($item),
+                'Double' => is_int($item) || is_float($item),
+                default => true,
+            };
+            if (!$ok || ($list && $item === null)) {
+                $err[] = "$p: expected $type";
+            } elseif (isset($schema[$base])) {
+                array_push($err, ...$shape($base, $item, $p));
+            }
+        }
+    }
+    return $err;
+};
+$page = static function (string $model, ?array $j) use ($shape): array {
+    $err = isset($j['data']) && is_array($j['data']) && array_is_list($j['data']) ? [] : ['$.data must be a list'];
+    foreach ($j['data'] ?? [] as $i => $item) {
+        array_push($err, ...$shape($model, $item, "\$.data[$i]"));
+    }
+    if (isset($j['meta'])) {
+        array_push($err, ...$shape('Meta', $j['meta'], '$.meta'), ...$shape('Links', $j['links'] ?? null, '$.links'));
+    }
+    return $err;
+};
+$ua = 'host.stjin.anonaddy (release) / 6.6.4 (376640400)';
+$app = static function (string $method, string $path, ?array $body = null, ?string $token = null, array $extra = []) use ($port, $ua): array {
+    $ch = curl_init("http://127.0.0.1:$port$path");
+    $h = ['Content-Type: application/json', 'X-Requested-With: XMLHttpRequest', 'Accept: application/json', "User-Agent: $ua", ...$extra];
+    if ($token) {
+        $h[] = 'Authorization: Bearer ' . $token;
+    }
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h]);
+    if ($body !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    }
+    $resp = (string)curl_exec($ch);
+    return [(int)curl_getinfo($ch, CURLINFO_HTTP_CODE), json_decode($resp, true), $resp];
+};
+$q = static fn(array $params): string => '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+$fmt = static fn(array $e): string => implode(' | ', array_slice($e, 0, 4));
+
+(new \Catchalias\Auth($db, ''))->createUser('admin', 'correct horse 12');
+[$c, $j] = $app('POST', '/api/auth/login', ['username' => 'admin', 'password' => 'wrong', 'device_name' => 'addy.io for Android']);
+check('Login with wrong password → 401', $c === 401 && ($j['message'] ?? '') !== '');
+[$c, $j] = $app('POST', '/api/auth/login', ['username' => 'admin', 'password' => 'correct horse 12', 'device_name' => 'addy.io for Android', 'expiration' => null]);
+check('Login with user name + password → API key', $c === 200 && $shape('Login', $j) === [] && str_starts_with((string)($j['api_key'] ?? ''), 'ca_'), $fmt($shape('Login', $j)));
+$key = (string)($j['api_key'] ?? '');
+
+[$c, $j] = $app('GET', '/api/v1/app-version', null, $key);
+check('Version check passes the apps\' minimum (1.7.5)', $c === 200 && $shape('Version', $j) === [] && [$j['major'], $j['minor'], $j['patch']] >= [1, 7, 5]);
+[$c, $j] = $app('GET', '/api/v1/account-details', null, $key);
+check('account-details matches UserResource', $c === 200 && $shape('SingleUserResource', $j) === [], $fmt($shape('SingleUserResource', $j)));
+$defaultRecipient = (string)($j['data']['default_recipient_id'] ?? '');
+[$c, $j] = $app('GET', "/api/v1/recipients/$defaultRecipient", null, $key);
+check('Default recipient loads (app start)', $c === 200 && $shape('SingleRecipient', $j) === [] && ($j['data']['email'] ?? '') === 'me@real.example', $fmt($shape('SingleRecipient', $j)));
+[$c, $j] = $app('GET', '/api/v1/api-token-details', null, $key);
+check('api-token-details', $c === 200 && $shape('ApiTokenDetails', $j) === [] && $j['name'] === 'addy.io for Android');
+
+// alias list exactly as the Android app and the extension request it
+[$c, $j] = $app('GET', '/api/v1/aliases' . $q(['filter' => ['deleted' => 'with'], 'page' => ['size' => 20, 'number' => 1], 'sort' => '-created_at', 'with' => 'labels']), null, $key);
+check('Alias list (Android parameters)', $c === 200 && $page('Aliases', $j) === [] && $j['meta']['total'] >= 3, $fmt($page('Aliases', $j)));
+[$c, $j] = $app('GET', '/api/v1/aliases?filter%5Bdeleted%5D=&filter%5Bactive%5D=&filter%5Bpinned%5D=&filter%5Bsearch%5D=&sort=-created_at&page%5Bnumber%5D=1&page%5Bsize%5D=10&with=labels', null, $key, ['X-Requested-From: browser-extension']);
+check('Alias list (extension parameters, empty filters)', $c === 200 && $page('Aliases', $j) === [] && array_key_exists('next', $j['links'] ?? []));
+[$c, $j] = $app('GET', '/api/v1/aliases' . $q(['filter' => ['deleted' => 'only']]), null, $key);
+check('filter[deleted]=only', $c === 200 && $j['data'] !== [] && array_filter($j['data'], static fn($a) => $a['deleted_at'] === null) === []);
+
+[$c, $j] = $app('POST', '/api/v1/aliases', ['domain' => $domain, 'description' => 'From the app', 'format' => 'random_words', 'recipient_ids' => [$defaultRecipient], 'label_ids' => []], $key);
+check('Create alias from the app → 201', $c === 201 && $shape('SingleAlias', $j) === [] && ($j['data']['recipients'][0]['id'] ?? '') === $defaultRecipient, $fmt($shape('SingleAlias', $j)));
+$a1 = (string)($j['data']['id'] ?? '');
+check('App alias: origin "app", no Bitwarden label', ($aliases->find((int)$a1)['created_via'] ?? '') === 'app' && ($j['data']['labels'] ?? null) === []);
+[$c, $j] = $app('POST', '/api/v1/aliases', ['domain' => $domain, 'format' => 'custom', 'local_part' => 'newsletter+promo'], $key);
+check('Custom alias (extension part dropped)', $c === 201 && ($j['data']['email'] ?? '') === "newsletter@$domain");
+$a2 = (string)($j['data']['id'] ?? '');
+[$c, $j] = $app('POST', '/api/v1/aliases', ['domain' => $domain, 'format' => 'custom', 'local_part' => 'newsletter'], $key);
+check('Duplicate custom alias → 422 with errors', $c === 422 && isset($j['errors']['local_part']));
+
+[$c, $j] = $app('POST', '/api/v1/pinned-aliases', ['id' => $a2], $key);
+check('Pin alias', $c === 200 && ($j['data']['pinned'] ?? false) === true);
+[$c, $j] = $app('GET', '/api/v1/aliases' . $q(['sort' => 'email']), null, $key);
+check('Pinned aliases come first', $c === 200 && ($j['data'][0]['id'] ?? '') === $a2);
+[$c, $j] = $app('PATCH', "/api/v1/aliases/$a1", ['description' => 'Changed', 'from_name' => 'Jane'], $key);
+check('Edit description and sender name', $c === 200 && $j['data']['description'] === 'Changed' && $j['data']['from_name'] === 'Jane');
+
+[$c, $j] = $app('POST', '/api/v1/labels', ['name' => 'Shopping', 'colour' => '#06b6d4'], $key);
+check('Create label', $c === 201 && $shape('SingleLabel', $j) === [] && $j['data']['colour'] === '#06b6d4');
+$l1 = (string)($j['data']['id'] ?? '');
+[$c, $j] = $app('POST', '/api/v1/alias-labels', ['alias_id' => $a1, 'label_ids' => [$l1]], $key);
+check('Assign label to alias', $c === 200 && ($j['data']['labels'][0]['name'] ?? '') === 'Shopping');
+[$c, $j] = $app('GET', '/api/v1/labels', null, $key);
+$shopping = array_values(array_filter($j['data'] ?? [], static fn($l) => $l['name'] === 'Shopping'))[0] ?? [];
+check('Label list with alias count', $c === 200 && ($shopping['aliases_count'] ?? 0) === 1);
+[$c, $j] = $app('GET', '/api/v1/aliases' . $q(['filter' => ['label' => $l1]]), null, $key);
+check('Filter aliases by label', $c === 200 && count($j['data']) === 1 && $j['data'][0]['id'] === $a1);
+
+[$c, $j] = $app('POST', '/api/v1/aliases/deactivate/bulk', ['ids' => [$a1, $a2]], $key);
+check('Bulk deactivate', $c === 200 && count($j['ids'] ?? []) === 2 && str_contains((string)$j['message'], '2 aliases'));
+[$c, $j] = $app('POST', '/api/v1/aliases/get/bulk', ['ids' => [$a1, $a2]], $key);
+check('Bulk get', $c === 200 && count($j['data']) === 2 && $j['data'][0]['active'] === false);
+[$c] = $app('POST', '/api/v1/active-aliases', ['id' => $a1], $key);
+check('Activate', $c === 200 && $aliases->find((int)$a1)['status'] === 'active');
+[$c] = $app('DELETE', "/api/v1/aliases/$a1", null, $key);
+[$c2, $j] = $app('POST', '/api/v1/active-aliases', ['id' => $a1], $key);
+check('Delete → 204, activating a deleted alias → 422', $c === 204 && $c2 === 422);
+[$c, $j] = $app('PATCH', "/api/v1/aliases/$a1/restore", null, $key);
+check('Restore', $c === 200 && $j['data']['active'] === true && $j['data']['deleted_at'] === null);
+[$c] = $app('DELETE', "/api/v1/aliases/$a2/forget", null, $key);
+[$c2] = $app('GET', "/api/v1/aliases/$a2", null, $key);
+check('Forget → 204, then 404', $c === 204 && $c2 === 404);
+
+[$c, $j] = $app('POST', '/api/v1/recipients', ['email' => 'second@real.example'], $key);
+check('Add recipient', $c === 201 && $shape('SingleRecipient', $j) === [] && $j['data']['email_verified_at'] !== null);
+$r2 = (string)($j['data']['id'] ?? '');
+[$c] = $app('DELETE', "/api/v1/active-recipients/$r2", null, $key);
+check('Pause recipient', $c === 204 && (int)$db->value('SELECT active FROM recipients WHERE id = ?', [(int)$r2]) === 0);
+$aliases->setRecipients((int)$a1, [(int)$r2]);
+check('Paused recipient gets no mail', (new \Catchalias\Store\Recipients($db))->forAlias((int)$a1) === []);
+[$c] = $app('POST', '/api/v1/active-recipients', ['id' => $r2], $key);
+check('Resume recipient', $c === 200 && (new \Catchalias\Store\Recipients($db))->forAlias((int)$a1) === ['second@real.example']);
+[$c] = $app('DELETE', "/api/v1/allowed-recipients/$r2", null, $key);
+check('Forbid replying from a recipient', $c === 204 && !(new \Catchalias\Store\Recipients($db))->isRecipient('second@real.example'));
+[$c] = $app('DELETE', "/api/v1/recipients/$defaultRecipient", null, $key);
+check('Default recipient cannot be deleted → 403', $c === 403);
+[$c, $j] = $app('POST', '/api/v1/encrypted-recipients', ['id' => $r2], $key);
+check('Encryption → 422 with message', $c === 422 && str_contains((string)$j['message'], 'not supported'));
+[$c, $j] = $app('GET', '/api/v1/recipients' . $q(['filter' => ['verified' => 'true']]), null, $key);
+check('Recipient list', $c === 200 && count($j['data']) === 2 && $page('Recipients', $j) === [], $fmt($page('Recipients', $j)));
+
+[$c, $j] = $app('GET', '/api/v1/domain-options', null, $key);
+check('domain-options (incl. sharedDomains)', $c === 200 && $shape('DomainOptions', $j) === [], $fmt($shape('DomainOptions', $j)));
+[$c, $j] = $app('GET', '/api/v1/domains', null, $key);
+check('Domain list', $c === 200 && $page('Domains', $j) === [] && $j['data'][0]['domain'] === $domain, $fmt($page('Domains', $j)));
+$d1 = (string)($j['data'][0]['id'] ?? '');
+[$c] = $app('DELETE', "/api/v1/catch-all-domains/$d1", null, $key);
+check('Turn catch-all off from the app', $c === 204 && (new \Catchalias\Settings($db))->get('catchall_enabled') === '0');
+[$c, $j] = $app('POST', '/api/v1/catch-all-domains', ['id' => $d1], $key);
+check('… and on again', $c === 200 && $j['data']['catch_all'] === true);
+[$c, $j] = $app('GET', '/api/v1/aliases' . $q(['domain' => $d1, 'page' => ['size' => 1]]), null, $key);
+check('Filter aliases by domain, pagination links', $c === 200 && count($j['data']) === 1 && $j['meta']['last_page'] > 1 && str_contains((string)$j['links']['next'], 'page%5Bnumber%5D=2'));
+
+[$c, $j] = $app('POST', '/api/v1/blocklist', ['type' => 'domain', 'value' => 'spam.example'], $key);
+check('Add blocklist entry', $c === 201 && $shape('SingleBlocklistEntry', $j) === [], $fmt($shape('SingleBlocklistEntry', $j)));
+[$c, $j] = $app('POST', '/api/v1/blocklist/store/bulk', ['type' => 'email', 'values' => ['a@x.example', 'b@x.example']], $key);
+check('Bulk add to blocklist', $c === 201 && count($j['data']) === 2);
+[$c, $j] = $app('GET', '/api/v1/blocklist' . $q(['filter' => ['type' => 'email'], 'page' => ['number' => 1, 'size' => 20]]), null, $key);
+check('Blocklist list', $c === 200 && $page('BlocklistEntries', $j) === [] && $j['meta']['total'] === 2, $fmt($page('BlocklistEntries', $j)));
+[$c, $j] = $app('POST', '/api/v1/blocklist/delete/bulk', ['ids' => array_column($j['data'] ?? [], 'id')], $key);
+check('Bulk remove from blocklist', $c === 200 && count($j['ids']) === 2);
+
+(new \Catchalias\Store\Events($db))->log('failed', (int)$a1, 'news@shop.example', 'me@real.example', 'Hi', '550 5.1.1 User unknown');
+[$c, $j] = $app('GET', '/api/v1/failed-deliveries', null, $key);
+check('Failed deliveries from the log', $c === 200 && $page('FailedDeliveries', $j) === [] && ($j['data'][0]['status'] ?? '') === '5.1.1', $fmt($page('FailedDeliveries', $j)));
+[$c] = $app('DELETE', '/api/v1/failed-deliveries/' . ($j['data'][0]['id'] ?? 0), null, $key);
+check('Delete failed delivery', $c === 204);
+[$c1, $j1] = $app('GET', '/api/v1/usernames', null, $key);
+[$c2, $j2] = $app('GET', '/api/v1/rules', null, $key);
+check('Usernames and rules: empty lists', $c1 === 200 && $j1 === ['data' => []] && $c2 === 200 && $j2 === ['data' => []]);
+[$c] = $app('GET', '/api/v1/nonexistent', null, $key);
+[$c2] = $app('PUT', '/api/v1/aliases', null, $key);
+check('Unknown route → 404, wrong method → 405', $c === 404 && $c2 === 405);
+
+// two-factor login (as the apps and the extension do it)
+$secret = \Catchalias\Totp::generateSecret();
+$db->run("UPDATE users SET totp_secret = ? WHERE username = 'admin'", [$secret]);
+[$c, $j] = $app('POST', '/api/auth/login', ['username' => 'admin', 'password' => 'correct horse 12', 'device_name' => 'addy.io for iOS', 'expiration' => 'month']);
+check('Login with 2FA → 422 with mfa_key', $c === 422 && $shape('LoginMfaRequired', $j) === []);
+$mfaKey = (string)($j['mfa_key'] ?? '');
+[$c] = $app('POST', '/api/auth/mfa', ['mfa_key' => $mfaKey, 'otp' => '000000', 'device_name' => 'addy.io for iOS']);
+[$c2] = $app('POST', '/api/auth/mfa', ['mfa_key' => $mfaKey . 'x', 'otp' => \Catchalias\Totp::code($secret), 'device_name' => 'addy.io for iOS']);
+check('Wrong code / tampered mfa_key → 401', $c === 401 && $c2 === 401);
+[$c, $j] = $app('POST', '/api/auth/mfa', ['mfa_key' => $mfaKey, 'otp' => \Catchalias\Totp::code($secret), 'device_name' => 'addy.io for iOS', 'expiration' => 'month']);
+check('Correct code → API key with expiry', $c === 200 && $shape('Login', $j) === [] && $j['expires_at'] !== null);
+$key2 = (string)($j['api_key'] ?? '');
+[$c] = $app('POST', '/api/auth/logout', null, $key2);
+[$c2] = $app('GET', '/api/v1/account-details', null, $key2);
+check('Logout deletes the token', $c === 204 && $c2 === 401);
+$expired = (new \Catchalias\Store\Tokens($db))->create('old', time() - 10);
+[$c] = $app('GET', '/api/v1/account-details', null, $expired);
+check('Expired token → 401', $c === 401);
 
 proc_terminate($srv);
 proc_terminate($proc);

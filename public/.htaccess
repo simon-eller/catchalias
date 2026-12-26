@@ -4,7 +4,7 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Pass the Authorization header on to PHP (needed for the Bitwarden API)
+    # Pass the Authorization header on to PHP (needed for the API: Bitwarden, addy.io apps)
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 

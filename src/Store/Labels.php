@@ -8,7 +8,8 @@ use Catchalias\Util;
 
 final class Labels
 {
-    public const COLORS = ['#64748b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899'];
+    /** Same palette as addy.io (plus the same order of the original Catchalias colours). */
+    public const COLORS = ['#64748b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#06b6d4'];
 
     public function __construct(private Database $db)
     {
@@ -22,7 +23,7 @@ final class Labels
 
     public function find(int $id): ?array
     {
-        return $this->db->one('SELECT * FROM labels WHERE id = ?', [$id]);
+        return $this->db->one('SELECT l.*, (SELECT COUNT(*) FROM alias_label al WHERE al.label_id = l.id) AS alias_count FROM labels l WHERE l.id = ?', [$id]);
     }
 
     public function findByName(string $name): ?array

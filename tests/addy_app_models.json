@@ -1,0 +1,898 @@
+{
+ "AccountNotifications": {
+  "category": {
+   "optional": false,
+   "type": "String"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "link": {
+   "optional": true,
+   "type": "String"
+  },
+  "link_text": {
+   "optional": true,
+   "type": "String"
+  },
+  "text": {
+   "optional": false,
+   "type": "String"
+  },
+  "title": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Aliases": {
+  "active": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "aliasable_id": {
+   "optional": true,
+   "type": "String"
+  },
+  "aliasable_type": {
+   "optional": true,
+   "type": "String"
+  },
+  "attached_recipients_only": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "deleted_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "description": {
+   "optional": true,
+   "type": "String"
+  },
+  "domain": {
+   "optional": false,
+   "type": "String"
+  },
+  "email": {
+   "optional": false,
+   "type": "String"
+  },
+  "emails_blocked": {
+   "optional": false,
+   "type": "Int"
+  },
+  "emails_forwarded": {
+   "optional": false,
+   "type": "Int"
+  },
+  "emails_replied": {
+   "optional": false,
+   "type": "Int"
+  },
+  "emails_sent": {
+   "optional": false,
+   "type": "Int"
+  },
+  "extension": {
+   "optional": true,
+   "type": "String"
+  },
+  "from_name": {
+   "optional": true,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "labels": {
+   "optional": true,
+   "type": "[Labels]"
+  },
+  "last_blocked": {
+   "optional": true,
+   "type": "String"
+  },
+  "last_forwarded": {
+   "optional": true,
+   "type": "String"
+  },
+  "last_replied": {
+   "optional": true,
+   "type": "String"
+  },
+  "last_sent": {
+   "optional": true,
+   "type": "String"
+  },
+  "local_part": {
+   "optional": false,
+   "type": "String"
+  },
+  "pinned": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "recipients": {
+   "optional": true,
+   "type": "[Recipients]"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "ApiTokenDetails": {
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "expires_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "name": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "BlocklistEntries": {
+  "blocked": {
+   "optional": true,
+   "type": "Int"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "last_blocked": {
+   "optional": true,
+   "type": "String"
+  },
+  "type": {
+   "optional": false,
+   "type": "String"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  },
+  "value": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "CheckDomainSendingResponse": {
+  "data": {
+   "optional": false,
+   "type": "Domains"
+  },
+  "message": {
+   "optional": true,
+   "type": "String"
+  },
+  "success": {
+   "optional": true,
+   "type": "Bool"
+  }
+ },
+ "DomainOptions": {
+  "data": {
+   "optional": false,
+   "type": "[String]"
+  },
+  "defaultAliasDomain": {
+   "optional": false,
+   "type": "String"
+  },
+  "defaultAliasFormat": {
+   "optional": false,
+   "type": "String"
+  },
+  "sharedDomains": {
+   "optional": false,
+   "type": "[String]"
+  }
+ },
+ "Domains": {
+  "active": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "aliases": {
+   "optional": true,
+   "type": "[Aliases]"
+  },
+  "aliases_count": {
+   "optional": true,
+   "type": "Int"
+  },
+  "auto_create_regex": {
+   "optional": true,
+   "type": "String"
+  },
+  "catch_all": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "default_attached_recipients_only": {
+   "optional": true,
+   "type": "Bool"
+  },
+  "default_recipient": {
+   "optional": true,
+   "type": "Recipients"
+  },
+  "description": {
+   "optional": true,
+   "type": "String"
+  },
+  "domain": {
+   "optional": false,
+   "type": "String"
+  },
+  "domain_mx_validated_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "domain_sending_verified_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "domain_verified_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "family_aliases_count": {
+   "optional": true,
+   "type": "Int"
+  },
+  "from_name": {
+   "optional": true,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "shared_with_family": {
+   "optional": true,
+   "type": "Bool"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Error": {
+  "message": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "FailedDeliveries": {
+  "alias_description": {
+   "optional": true,
+   "type": "String"
+  },
+  "alias_email": {
+   "optional": true,
+   "type": "String"
+  },
+  "alias_id": {
+   "optional": true,
+   "type": "String"
+  },
+  "attempted_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "bounce_type": {
+   "optional": false,
+   "type": "String"
+  },
+  "code": {
+   "optional": false,
+   "type": "String"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "destination": {
+   "optional": true,
+   "type": "String"
+  },
+  "email_type": {
+   "optional": false,
+   "type": "String"
+  },
+  "email_type_text": {
+   "optional": false,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "ir_dedupe_key": {
+   "optional": true,
+   "type": "String"
+  },
+  "is_stored": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "quarantined": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "recipient_email": {
+   "optional": true,
+   "type": "String"
+  },
+  "recipient_id": {
+   "optional": true,
+   "type": "String"
+  },
+  "remote_mta": {
+   "optional": false,
+   "type": "String"
+  },
+  "resent": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "sender": {
+   "optional": true,
+   "type": "String"
+  },
+  "status": {
+   "optional": false,
+   "type": "String"
+  },
+  "type": {
+   "optional": false,
+   "type": "String"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Labels": {
+  "aliases_count": {
+   "optional": true,
+   "type": "Int"
+  },
+  "colour": {
+   "optional": false,
+   "type": "String"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "name": {
+   "optional": false,
+   "type": "String"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Link": {
+  "active": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "label": {
+   "optional": false,
+   "type": "String"
+  },
+  "url": {
+   "optional": true,
+   "type": "String"
+  }
+ },
+ "Links": {
+  "first": {
+   "optional": true,
+   "type": "String"
+  },
+  "last": {
+   "optional": true,
+   "type": "String"
+  },
+  "next": {
+   "optional": true,
+   "type": "String"
+  },
+  "prev": {
+   "optional": true,
+   "type": "String"
+  }
+ },
+ "Login": {
+  "api_key": {
+   "optional": false,
+   "type": "String"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "expires_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "name": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "LoginMfaRequired": {
+  "message": {
+   "optional": false,
+   "type": "String"
+  },
+  "mfa_key": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Meta": {
+  "current_page": {
+   "optional": false,
+   "type": "Int"
+  },
+  "from": {
+   "optional": true,
+   "type": "Int"
+  },
+  "last_page": {
+   "optional": false,
+   "type": "Int"
+  },
+  "links": {
+   "optional": false,
+   "type": "[Link]"
+  },
+  "path": {
+   "optional": false,
+   "type": "String"
+  },
+  "per_page": {
+   "optional": false,
+   "type": "Int"
+  },
+  "to": {
+   "optional": true,
+   "type": "Int"
+  },
+  "total": {
+   "optional": false,
+   "type": "Int"
+  }
+ },
+ "Recipients": {
+  "active": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "can_reply_send": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "description": {
+   "optional": true,
+   "type": "String"
+  },
+  "email": {
+   "optional": false,
+   "type": "String"
+  },
+  "email_verified_at": {
+   "optional": true,
+   "type": "String"
+  },
+  "fingerprint": {
+   "optional": true,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "inline_encryption": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "protected_headers": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "remove_pgp_keys": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "remove_pgp_signatures": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "should_encrypt": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Rules": {
+  "actions": {
+   "optional": false,
+   "type": "[Action]"
+  },
+  "active": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "applied": {
+   "optional": false,
+   "type": "Int"
+  },
+  "conditions": {
+   "optional": false,
+   "type": "[Condition]"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "forwards": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "last_applied": {
+   "optional": true,
+   "type": "String"
+  },
+  "name": {
+   "optional": false,
+   "type": "String"
+  },
+  "operator": {
+   "optional": false,
+   "type": "String"
+  },
+  "order": {
+   "optional": false,
+   "type": "Int"
+  },
+  "replies": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "sends": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "SingleAlias": {
+  "data": {
+   "optional": false,
+   "type": "Aliases"
+  }
+ },
+ "SingleBlocklistEntry": {
+  "data": {
+   "optional": false,
+   "type": "BlocklistEntries"
+  }
+ },
+ "SingleDomain": {
+  "data": {
+   "optional": false,
+   "type": "Domains"
+  }
+ },
+ "SingleLabel": {
+  "data": {
+   "optional": false,
+   "type": "Labels"
+  }
+ },
+ "SingleRecipient": {
+  "data": {
+   "optional": false,
+   "type": "Recipients"
+  }
+ },
+ "SingleUserResource": {
+  "data": {
+   "optional": false,
+   "type": "UserResource"
+  }
+ },
+ "UserResource": {
+  "active_domain_count": {
+   "optional": false,
+   "type": "Int"
+  },
+  "active_rule_count": {
+   "optional": false,
+   "type": "Int"
+  },
+  "active_shared_domain_alias_count": {
+   "optional": false,
+   "type": "Int"
+  },
+  "alias_separator": {
+   "optional": true,
+   "type": "String"
+  },
+  "bandwidth": {
+   "optional": false,
+   "type": "Int64"
+  },
+  "bandwidth_limit": {
+   "optional": true,
+   "type": "Int64"
+  },
+  "banner_location": {
+   "optional": false,
+   "type": "String"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "custom_alias_random_characters": {
+   "optional": true,
+   "type": "Bool"
+  },
+  "custom_alias_random_charset": {
+   "optional": true,
+   "type": "String"
+  },
+  "custom_alias_random_length": {
+   "optional": true,
+   "type": "Int"
+  },
+  "default_alias_domain": {
+   "optional": false,
+   "type": "String"
+  },
+  "default_alias_format": {
+   "optional": false,
+   "type": "String"
+  },
+  "default_recipient_id": {
+   "optional": false,
+   "type": "String"
+  },
+  "default_username_id": {
+   "optional": false,
+   "type": "String"
+  },
+  "disabled": {
+   "optional": true,
+   "type": "Bool"
+  },
+  "email_subject": {
+   "optional": true,
+   "type": "String"
+  },
+  "family_plan_role": {
+   "optional": true,
+   "type": "String"
+  },
+  "from_name": {
+   "optional": true,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "recipient_count": {
+   "optional": false,
+   "type": "Int"
+  },
+  "spam_warning_behaviour": {
+   "optional": true,
+   "type": "String"
+  },
+  "total_active_aliases": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_aliases": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_deleted_aliases": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_emails_blocked": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_emails_forwarded": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_emails_replied": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_emails_sent": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_inactive_aliases": {
+   "optional": false,
+   "type": "Int"
+  },
+  "total_pinned_aliases": {
+   "optional": false,
+   "type": "Int"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "username": {
+   "optional": false,
+   "type": "String"
+  },
+  "username_count": {
+   "optional": false,
+   "type": "Int"
+  },
+  "username_limit": {
+   "optional": false,
+   "type": "Int"
+  },
+  "wkd_auto_encrypt": {
+   "optional": true,
+   "type": "Int"
+  }
+ },
+ "Usernames": {
+  "active": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "aliases_count": {
+   "optional": true,
+   "type": "Int"
+  },
+  "auto_create_regex": {
+   "optional": true,
+   "type": "String"
+  },
+  "can_login": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "catch_all": {
+   "optional": false,
+   "type": "Bool"
+  },
+  "created_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "default_recipient": {
+   "optional": true,
+   "type": "Recipients"
+  },
+  "description": {
+   "optional": true,
+   "type": "String"
+  },
+  "from_name": {
+   "optional": true,
+   "type": "String"
+  },
+  "id": {
+   "optional": false,
+   "type": "String"
+  },
+  "updated_at": {
+   "optional": false,
+   "type": "String"
+  },
+  "user_id": {
+   "optional": false,
+   "type": "String"
+  },
+  "username": {
+   "optional": false,
+   "type": "String"
+  }
+ },
+ "Version": {
+  "major": {
+   "optional": false,
+   "type": "Int"
+  },
+  "minor": {
+   "optional": false,
+   "type": "Int"
+  },
+  "patch": {
+   "optional": false,
+   "type": "Int"
+  },
+  "version": {
+   "optional": true,
+   "type": "String"
+  }
+ }
+}

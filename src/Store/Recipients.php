@@ -20,6 +20,16 @@ final class Recipients
             . ' FROM recipients r ORDER BY r.is_default DESC, r.email');
     }
 
+    /** @param int[] $ids */
+    public function findMany(array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($ids === []) {
+            return [];
+        }
+        return $this->db->all('SELECT * FROM recipients WHERE id IN (' . Database::placeholders(count($ids)) . ') ORDER BY id', $ids);
+    }
+
     public function find(int $id): ?array
     {
         return $this->db->one('SELECT * FROM recipients WHERE id = ?', [$id]);
@@ -76,18 +86,43 @@ final class Recipients
         }
     }
 
-    /** Destinations for an alias: assigned ones, otherwise the default. @return string[] */
+    /**
+     * Destinations for an alias: assigned ones, otherwise the default.
+     * Deactivated recipients receive nothing. @return string[]
+     */
     public function forAlias(int $aliasId): array
     {
-        $rows = $this->db->all('SELECT r.email FROM recipients r JOIN alias_recipient ar ON ar.recipient_id = r.id WHERE ar.alias_id = ?', [$aliasId]);
-        if ($rows === []) {
-            $rows = $this->db->all('SELECT email FROM recipients WHERE is_default = 1');
-        }
-        return array_column($rows, 'email');
+        $assigned = $this->db->all('SELECT r.email, r.active FROM recipients r JOIN alias_recipient ar ON ar.recipient_id = r.id WHERE ar.alias_id = ?', [$aliasId]);
+        $rows = $assigned !== [] ? $assigned : $this->db->all('SELECT email, active FROM recipients WHERE is_default = 1');
+        return array_column(array_filter($rows, static fn(array $r): bool => (int)$r['active'] === 1), 'email');
     }
 
+    /** May this address reply and send via aliases? */
     public function isRecipient(string $email): bool
     {
-        return $this->db->value('SELECT id FROM recipients WHERE email = ?', [Address::normalize($email)]) !== null;
+        return $this->db->value('SELECT id FROM recipients WHERE email = ? AND can_reply_send = 1', [Address::normalize($email)]) !== null;
+    }
+
+    public function defaultId(): ?int
+    {
+        $id = $this->db->value('SELECT id FROM recipients WHERE is_default = 1 ORDER BY id LIMIT 1');
+        return $id === null ? null : (int)$id;
+    }
+
+    /** @param array{label?:?string,active?:bool,can_reply_send?:bool} $data */
+    public function update(int $id, array $data): void
+    {
+        $set = [];
+        if (array_key_exists('label', $data)) {
+            $set['label'] = $data['label'] !== null && trim($data['label']) !== '' ? Util::truncate(trim($data['label']), 190) : null;
+        }
+        foreach (['active', 'can_reply_send'] as $k) {
+            if (array_key_exists($k, $data)) {
+                $set[$k] = $data[$k] ? 1 : 0;
+            }
+        }
+        if ($set !== []) {
+            $this->db->update('recipients', $set, 'id = ?', [$id]);
+        }
     }
 }

@@ -79,6 +79,7 @@ final class Controller
         $r->get('/settings/security', fn() => $this->security());
         $r->post('/settings/security', fn() => $this->security());
         $r->get('/settings/tokens', fn() => $this->tokens());
+        $r->get('/settings/api', fn() => $this->view->redirect('/settings/tokens'));
         $r->post('/settings/tokens', fn() => $this->tokens());
     }
 
@@ -361,6 +362,11 @@ final class Controller
                 $this->aliases->setStatus($id, 'deleted');
                 $this->auth->flash('ok', t('{email} was deleted (it can be restored).', ['email' => $alias['email']]));
                 break;
+            case 'pin':
+            case 'unpin':
+                $this->aliases->update($id, ['pinned' => $action === 'pin' ? 1 : 0]);
+                $this->auth->flash('ok', $action === 'pin' ? t('{email} is pinned.', ['email' => $alias['email']]) : t('{email} is no longer pinned.', ['email' => $alias['email']]));
+                break;
             case 'forget':
                 $this->aliases->forget($id);
                 $this->auth->flash('ok', t('{email} was removed permanently. If mail arrives for it again, catch-all may create it anew.', ['email' => $alias['email']]));
@@ -486,7 +492,21 @@ final class Controller
             }
         } elseif ($this->in('action') === 'default') {
             $this->recipients->setDefault($id);
+            $this->recipients->update($id, ['active' => true]);
             $this->auth->flash('ok', t('Default recipient changed.'));
+        } elseif (in_array($this->in('action'), ['activate', 'deactivate', 'allow_reply', 'deny_reply'], true)) {
+            $r = $this->recipients->find($id);
+            if ($r !== null && $this->in('action') === 'deactivate' && (int)$r['is_default'] === 1) {
+                $this->auth->flash('error', t('The default recipient cannot be deactivated.'));
+            } elseif ($r !== null) {
+                $this->recipients->update($id, match ($this->in('action')) {
+                    'activate' => ['active' => true],
+                    'deactivate' => ['active' => false],
+                    'allow_reply' => ['can_reply_send' => true],
+                    default => ['can_reply_send' => false],
+                });
+                $this->auth->flash('ok', t('Saved.'));
+            }
         }
         $this->view->redirect('/recipients');
     }

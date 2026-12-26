@@ -125,6 +125,13 @@ final class Migrations
                 ){ENGINE}',
                 'CREATE INDEX login_attempts_ip ON login_attempts (ip)',
             ],
+            // 1.2: compatibility with the addy.io apps
+            2 => [
+                'ALTER TABLE aliases ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0',
+                'ALTER TABLE recipients ADD COLUMN active INTEGER NOT NULL DEFAULT 1',
+                'ALTER TABLE recipients ADD COLUMN can_reply_send INTEGER NOT NULL DEFAULT 1',
+                'ALTER TABLE api_tokens ADD COLUMN expires_at BIGINT NULL',
+            ],
         ];
     }
 

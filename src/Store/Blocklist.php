@@ -19,6 +19,16 @@ final class Blocklist
         return $this->db->all('SELECT * FROM blocklist ORDER BY type, value');
     }
 
+    public function find(int $id): ?array
+    {
+        return $this->db->one('SELECT * FROM blocklist WHERE id = ?', [$id]);
+    }
+
+    public function findByValue(string $value): ?array
+    {
+        return $this->db->one('SELECT * FROM blocklist WHERE value = ?', [strtolower(trim($value))]);
+    }
+
     /** Accepts "a@b.de", "@b.de", "*@b.de" or "b.de". */
     public function add(string $entry, string $comment = ''): int
     {

@@ -6,7 +6,8 @@ use Catchalias\Web\View;
 
 $title = $alias['email'];
 $id = (int)$alias['id'];
-$via = ['api' => t('Bitwarden/API'), 'catchall' => t('Catch-all (automatic)'), 'manual' => t('Manual')][$alias['created_via']] ?? $alias['created_via'];
+$via = ['api' => t('Bitwarden/API'), 'app' => t('addy.io app'), 'catchall' => t('Catch-all (automatic)'), 'manual' => t('Manual')][$alias['created_via']] ?? $alias['created_via'];
+$pinned = (int)($alias['pinned'] ?? 0) === 1;
 ?>
 <div class="head">
     <div>
@@ -17,6 +18,7 @@ $via = ['api' => t('Bitwarden/API'), 'catchall' => t('Catch-all (automatic)'), '
     </div>
     <form method="post" action="<?= e($v->url('/aliases/' . $id . '/status')) ?>" class="actions">
         <?= $v->csrfField() ?>
+        <button class="btn" name="action" value="<?= $pinned ? 'unpin' : 'pin' ?>" title="<?= e(t('Pinned aliases are shown first in the addy.io apps.')) ?>"><?= $pinned ? '📌 ' . e(t('Unpin')) : e(t('Pin')) ?></button>
         <?php if ($alias['status'] === 'active'): ?>
             <button class="btn" name="action" value="deactivate"><?= e(t('Deactivate')) ?></button>
             <button class="btn danger" name="action" value="delete" data-confirm="<?= e(t('Delete this alias? Mail to this address will then be refused.')) ?>"><?= e(t('Delete')) ?></button>
@@ -57,7 +59,7 @@ $via = ['api' => t('Bitwarden/API'), 'catchall' => t('Catch-all (automatic)'), '
         </fieldset>
         <fieldset><legend><?= e(t('Forward to')) ?></legend>
             <?php foreach ($recipients as $r): ?>
-                <label class="check"><input type="checkbox" name="recipients[]" value="<?= (int)$r['id'] ?>" <?= in_array((int)$r['id'], $recipientIds, true) ? 'checked' : '' ?>> <?= e($r['email']) ?><?= $r['is_default'] ? ' <span class="muted">(' . e(t('default')) . ')</span>' : '' ?></label>
+                <label class="check"><input type="checkbox" name="recipients[]" value="<?= (int)$r['id'] ?>" <?= in_array((int)$r['id'], $recipientIds, true) ? 'checked' : '' ?>> <?= e($r['email']) ?><?= $r['is_default'] ? ' <span class="muted">(' . e(t('default')) . ')</span>' : '' ?><?= (int)($r['active'] ?? 1) === 0 ? ' <span class="badge warn">' . e(t('paused')) . '</span>' : '' ?></label>
             <?php endforeach; ?>
             <p class="muted small"><?= e(t('Currently:')) ?> <?= e(implode(', ', $effective) ?: t('– no recipient –')) ?><?= $recipientIds === [] ? ' (' . e(t('default')) . ')' : '' ?></p>
         </fieldset>

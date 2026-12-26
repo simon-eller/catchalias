@@ -20,8 +20,11 @@ return [
         'timezone' => 'Europe/Berlin',
         // Interface language: 'en' (default) or 'de'. Can also be changed under Settings.
         'locale' => 'en',
-        // Allowed origins for the API (Bitwarden browser extension / web vault). '*' = all.
+        // Allowed origins for the API (Bitwarden, addy.io browser extension). '*' = all.
         'cors_origins' => ['*'],
+        // Optional: addy.io version reported to the addy.io apps. They refuse instances older
+        // than their minimum; only raise this if a future app version asks for a newer one.
+        // 'addy_api_version' => '1.7.5',
     ],
 
     // Database: MySQL 8 / MariaDB (recommended on shared hosting) …
