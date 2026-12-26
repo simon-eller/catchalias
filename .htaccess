@@ -1,0 +1,11 @@
+# Only needed if the document root does NOT point to the public/ folder.
+# Recommended: set the document root in Plesk to .../catchalias/public.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteRule ^(config|src|data|templates|bin|tests|lang)(/|$) - [F,L]
+    RewriteRule ^(\.|README|composer) - [F,L]
+    RewriteRule ^((?!public/).*)$ public/$1 [L]
+</IfModule>

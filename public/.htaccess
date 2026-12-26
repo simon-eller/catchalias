@@ -1,0 +1,14 @@
+# Deliberately minimal: only mod_rewrite (AllowOverride FileInfo), so it works
+# on as many hosts as possible without a "500 Internal Server Error".
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Pass the Authorization header on to PHP (needed for the Bitwarden API)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Everything that is not a file goes to index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
